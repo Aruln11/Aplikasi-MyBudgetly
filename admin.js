@@ -134,10 +134,21 @@ async function loadPendingUsers() {
                     <td>${p.username}</td>
                     <td><span style="font-family:monospace; color:var(--primary)">${p.kode_akses}</span></td>
                     <td><span class="status-badge pending">Pending</span></td>
-                    <td class="text-right">
-                        <div style="display: flex; gap: 8px; justify-content: flex-end;">
-                            <button class="btn-terima-modern" onclick="activateUser('${p.kode_akses}')">Terima</button>
-                            <button class="btn-tolak-modern" onclick="rejectUser('${p.kode_akses}')">Tolak</button>
+                    <td class="text-center">
+                        <div class="aksi-dropdown" id="aksi-pending-${p.kode_akses}">
+                            <button class="btn-aksi-trigger" onclick="toggleAksiDropdown('pending-${p.kode_akses}', event)" title="Aksi">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                            </button>
+                            <div class="aksi-menu">
+                                <button class="aksi-item aksi-item-success" onclick="activateUser('${p.kode_akses}'); closeAllAksiDropdown()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    Terima
+                                </button>
+                                <button class="aksi-item aksi-item-danger" onclick="rejectUser('${p.kode_akses}'); closeAllAksiDropdown()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                    Tolak
+                                </button>
+                            </div>
                         </div>
                     </td>
                 </tr>`;
@@ -233,13 +244,21 @@ async function loadAdminData() {
             <td style="font-family:monospace; color:var(--primary)">${admin.kode_akses}</td>
             <td>${date}</td>
             <td class="text-center">
-                <div class="action-buttons" style="display: flex; justify-content: center !important; gap: 8px;">
-                    <button class="btn-outline-black" onclick="editAdmin(${admin.id}, '${admin.username}', '${admin.kode_akses}')">
-                        Edit
+                <div class="aksi-dropdown" id="aksi-admin-${admin.id}">
+                    <button class="btn-aksi-trigger" onclick="toggleAksiDropdown('admin-${admin.id}', event)" title="Aksi">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
                     </button>
-                    <button class="btn-solid-black" onclick="deleteAdmin(${admin.id})">
-                        Hapus
-                    </button>
+                    <div class="aksi-menu">
+                        <button class="aksi-item" onclick="editAdmin(${admin.id}, '${admin.username}', '${admin.kode_akses}'); closeAllAksiDropdown()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                            Edit
+                        </button>
+                        <div class="aksi-divider"></div>
+                        <button class="aksi-item aksi-item-danger" onclick="deleteAdmin(${admin.id}); closeAllAksiDropdown()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            Hapus
+                        </button>
+                    </div>
                 </div>
             </td>
         </tr>`;
@@ -363,30 +382,35 @@ async function loadDataPelanggan() {
             <td class="text-center" style="font-size: 1rem;">${deviceIndicator}</td>
             <td>${date}</td>
             <td class="text-center">
-                <div class="action-buttons" style="display: flex; justify-content: center !important; gap: 8px;">
-                    <button class="btn-outline-black" onclick="editPelanggan('${pelanggan.id}', '${pelanggan.username}', '${pelanggan.kode_akses}', ${pelanggan.batas_perangkat})">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                        Edit
+                <div class="aksi-dropdown" id="aksi-${pelanggan.kode_akses}">
+                    <button class="btn-aksi-trigger" onclick="toggleAksiDropdown('${pelanggan.kode_akses}', event)" title="Aksi">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
                     </button>
-                    
-                    ${pelanggan.status === 'aktif' 
-                        ? `<button class="btn-solid-black" onclick="blockUser('${pelanggan.kode_akses}')">
-                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
-                             Blokir
-                           </button>` 
-                        : `<button class="btn-solid-black" onclick="activateUser('${pelanggan.kode_akses}')">
-                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                             Aktifkan
-                           </button>`
-                    }
-                    
-                    <button class="btn-solid-black" onclick="deletePelanggan('${pelanggan.kode_akses}')">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                        Hapus
-                    </button>
-                    <button class="btn-outline-black" style="background:${pelanggan.forum_verified ? '#10b981' : '#f59e0b'};color:#fff;border:none;" onclick="toggleForumVerified('${pelanggan.kode_akses}', ${pelanggan.forum_verified})">
-                        💬 Forum: ${pelanggan.forum_verified ? 'Aktif' : 'Nonaktif'}
-                    </button>
+                    <div class="aksi-menu">
+                        <button class="aksi-item" onclick="editPelanggan('${pelanggan.id}', '${pelanggan.username}', '${pelanggan.kode_akses}', ${pelanggan.batas_perangkat}); closeAllAksiDropdown()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                            Edit
+                        </button>
+                        ${pelanggan.status === 'aktif'
+                            ? `<button class="aksi-item aksi-item-warn" onclick="blockUser('${pelanggan.kode_akses}'); closeAllAksiDropdown()">
+                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+                                 Blokir
+                               </button>`
+                            : `<button class="aksi-item aksi-item-success" onclick="activateUser('${pelanggan.kode_akses}'); closeAllAksiDropdown()">
+                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                 Aktifkan
+                               </button>`
+                        }
+                        <button class="aksi-item" onclick="toggleForumVerified('${pelanggan.kode_akses}', ${pelanggan.forum_verified}); closeAllAksiDropdown()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                            Forum: ${pelanggan.forum_verified ? 'Aktif' : 'Nonaktif'}
+                        </button>
+                        <div class="aksi-divider"></div>
+                        <button class="aksi-item aksi-item-danger" onclick="deletePelanggan('${pelanggan.kode_akses}'); closeAllAksiDropdown()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            Hapus
+                        </button>
+                    </div>
                 </div>
             </td>
         </tr>`;
@@ -413,7 +437,7 @@ function closePelangganModal() {
 }
 
 function editPelanggan(id, username, kode, batas) {
-    editingPelangganId = id;
+    editingPelangganId = kode; // gunakan kode_akses sebagai identifier (bukan id)
     document.getElementById('pelanggan-modal-title').innerText = "Edit Pelanggan";
     document.getElementById('pelanggan-username').value = username;
     document.getElementById('pelanggan-kode').value = kode;
@@ -443,7 +467,7 @@ async function savePelanggan() {
                     kode_akses: kode,
                     batas_perangkat: batas 
                 })
-                .eq('id', editingPelangganId);
+                .eq('kode_akses', editingPelangganId); // fix: pakai kode_akses bukan id
 
             if (error) throw error;
             alert('Data pelanggan berhasil diperbarui!');
@@ -503,6 +527,42 @@ async function toggleForumVerified(kode, currentStatus) {
   alert(`Berhasil ${label}!`);
   loadDataPelanggan();
 }
+
+function toggleAksiDropdown(kode, event) {
+    event.stopPropagation();
+    const target = document.getElementById('aksi-' + kode);
+    const isOpen = target.classList.contains('open');
+    closeAllAksiDropdown();
+    if (!isOpen) {
+        target.classList.add('open');
+        // Hitung posisi menu relatif terhadap tombol trigger (position: fixed)
+        const menu   = target.querySelector('.aksi-menu');
+        const btn    = target.querySelector('.btn-aksi-trigger');
+        const rect   = btn.getBoundingClientRect();
+        const menuH  = 160; // estimasi tinggi menu
+        const spaceBelow = window.innerHeight - rect.bottom;
+
+        // Buka ke bawah kalau cukup, ke atas kalau tidak
+        if (spaceBelow >= menuH) {
+            menu.style.top  = (rect.bottom + 4) + 'px';
+        } else {
+            menu.style.top  = (rect.top - menuH - 4) + 'px';
+        }
+        // Rata kanan tombol, tapi tidak keluar layar sebelah kiri
+        const menuW = 170;
+        let left = rect.right - menuW;
+        if (left < 8) left = 8;
+        menu.style.left = left + 'px';
+    }
+}
+
+function closeAllAksiDropdown() {
+    document.querySelectorAll('.aksi-dropdown.open').forEach(d => d.classList.remove('open'));
+}
+
+// Tutup dropdown saat klik di luar atau scroll
+document.addEventListener('click', closeAllAksiDropdown);
+document.addEventListener('scroll', closeAllAksiDropdown, true);
 
 function filterTable(type) {
   const searchId = `search-${type}`
@@ -852,7 +912,9 @@ async function loadDevicePelanggan() {
           <td><small style="color:#94a3b8">${d.device_id.substring(0, 8)}...</small></td>
           <td>${date}</td>
           <td class="text-center">
-            <button class="btn-mini btn-reset" onclick="deleteDevice('${d.device_id}')">Hapus</button>
+            <button class="btn-aksi btn-aksi-delete" onclick="deleteDevice('${d.device_id}')" title="Cabut akses">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
           </td>
         </tr>`;
     });

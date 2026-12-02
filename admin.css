@@ -905,6 +905,136 @@ input:checked + .slider:before {
     stroke-width: 2;
 }
 
+/* ===== AKSI DROPDOWN ===== */
+.aksi-dropdown {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+td .aksi-dropdown {
+    display: flex;
+    justify-content: center;
+}
+
+/* Tombol ikon aksi standalone (dipakai di device pelanggan dll) */
+.btn-aksi {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+    padding: 0;
+}
+
+.btn-aksi svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 2;
+    pointer-events: none;
+}
+
+.btn-aksi-delete         { color: #ef4444; }
+.btn-aksi-delete:hover   { background: #fef2f2; border-color: #ef4444; }
+
+.btn-aksi-trigger {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    transition: all 0.15s ease;
+}
+
+.btn-aksi-trigger:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+.btn-aksi-trigger svg {
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+}
+
+.aksi-menu {
+    display: none;
+    position: fixed;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    min-width: 170px;
+    z-index: 9999;
+    padding: 4px;
+    flex-direction: column;
+}
+
+.aksi-dropdown.open .aksi-menu {
+    display: flex;
+}
+
+.aksi-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    background: none;
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #0f172a;
+    cursor: pointer;
+    text-align: left;
+    white-space: nowrap;
+    transition: background 0.12s ease;
+}
+
+.aksi-item:hover {
+    background: #f1f5f9;
+}
+
+.aksi-item svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+    flex-shrink: 0;
+    color: #64748b;
+}
+
+.aksi-item-warn  { color: #d97706; }
+.aksi-item-warn svg  { color: #d97706; }
+.aksi-item-warn:hover  { background: #fffbeb; }
+
+.aksi-item-success { color: #059669; }
+.aksi-item-success svg { color: #059669; }
+.aksi-item-success:hover { background: #ecfdf5; }
+
+.aksi-item-danger { color: #ef4444; }
+.aksi-item-danger svg { color: #ef4444; }
+.aksi-item-danger:hover { background: #fef2f2; }
+
+.aksi-divider {
+    height: 1px;
+    background: #f1f5f9;
+    margin: 3px 4px;
+}
+/* ========================= */
+
 .settings-grid {
     display: grid;
     grid-template-columns: 1fr; 

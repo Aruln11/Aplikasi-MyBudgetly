@@ -53,7 +53,8 @@ async function dbSyncAllToSupabase() {
     const kode = _getKodeAkses();
     if (!kode) return;
 
-    for (const key of DB_KEYS) {
+    // Jalankan semua key secara paralel agar login tidak lambat
+    await Promise.all(DB_KEYS.map(async (key) => {
         try {
             const { data: existing } = await supabaseClient
                 .from('user_data')
@@ -82,7 +83,7 @@ async function dbSyncAllToSupabase() {
         } catch (e) {
             console.warn('[dbSyncAll] gagal sync key:', key, e);
         }
-    }
+    }));
 }
 // ============================================================
 // ============================================================
@@ -2430,25 +2431,16 @@ async function handleLogin(event) {
         localStorage.setItem('myDeviceId', deviceId);
         localStorage.setItem('myUsername', user.username || '');
 
-        closeLoginModal();
         updateAuthUI();
 
-        // Sync data antara localStorage dan Supabase
+        // Sync data lama localStorage → Supabase (sekali saja untuk migrasi)
         await dbSyncAllToSupabase();
 
-        // Reload semua data dari Supabase ke variabel aktif
-        transaksi        = await dbLoad('transaksi', []);
-        dataAset         = await dbLoad('myBudgetly_assets', []);
-        dataTugas        = await dbLoad('myBudgetly_tugas', []);
-        dataTodo         = await dbLoad('myBudgetly_todo', []);
-        dataCatatanRuang = await dbLoad('myBudgetly_catatan', []);
-        dataJadwal       = await dbLoad('myBudgetly_jadwal', []);
-        dataRutin        = await dbLoad('myBudgetly_rutin', []);
-        // Load status rutin ke cache
-        _rutinStatusCache = await dbLoad('myBudgetly_rutin_status', {});
-        _rutinStatusLoaded = true;
+        // Muat semua data paralel + render semua halaman + overlay loading (tanpa kedip)
+        await loadAllUserData();
 
-        updateUI();
+        closeLoginModal();
+
         showNotification('Berhasil Masuk!', 'success');
         
         if (typeof startRealtimeSessionListener === 'function') {
@@ -2840,6 +2832,9 @@ async function handleLogout() {
     updateAuthUI(); 
     updateUI();     
     showNotification('Anda telah logout.', 'info');
+
+    // Aktifkan kembali tombol agar bisa dipakai login
+    if (logoutButton) logoutButton.disabled = false;
 
     document.getElementById('settings-menu').classList.remove('open');
     stmApplyLoginState();
