@@ -88,10 +88,24 @@ async function dbSyncAllToSupabase() {
 // ============================================================
 
 // Muat semua data user dari Supabase (dipanggil saat refresh/init jika sudah login)
+function _hideLoadingOverlay() {
+    const loadingOverlay = document.getElementById('app-data-loading');
+    if (loadingOverlay && loadingOverlay.style.display !== 'none') {
+        loadingOverlay.style.opacity = '0';
+        setTimeout(() => { loadingOverlay.style.display = 'none'; }, 300);
+    }
+}
+
 async function loadAllUserData() {
     // Tampilkan overlay loading, sembunyikan konten agar tidak ada kedip
     const loadingOverlay = document.getElementById('app-data-loading');
-    if (loadingOverlay) loadingOverlay.style.display = 'flex';
+    if (loadingOverlay) {
+        loadingOverlay.style.opacity = '1';
+        loadingOverlay.style.display = 'flex';
+    }
+
+    // Pengaman: apapun yang terjadi, overlay tidak boleh menggantung lebih dari 12 detik
+    const failSafe = setTimeout(_hideLoadingOverlay, 12000);
 
     try {
         // Muat semua data sekaligus (paralel) agar lebih cepat
@@ -144,10 +158,8 @@ async function loadAllUserData() {
         if (window.lucide) lucide.createIcons();
 
         // Sembunyikan overlay loading dengan fade out
-        if (loadingOverlay) {
-            loadingOverlay.style.opacity = '0';
-            setTimeout(() => { loadingOverlay.style.display = 'none'; }, 300);
-        }
+        clearTimeout(failSafe);
+        _hideLoadingOverlay();
     }
 }
 
@@ -540,6 +552,9 @@ document.addEventListener('DOMContentLoaded', function() {
   } else {
       updateAuthUI();
       updateUI();
+
+      // Guest: tidak ada data yang perlu dimuat, sembunyikan overlay loading
+      _hideLoadingOverlay();
 
       // Restore halaman terakhir untuk guest (tidak ada data yang perlu ditunggu)
       const savedPage = localStorage.getItem('activePageId');
