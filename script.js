@@ -87,6 +87,70 @@ async function dbSyncAllToSupabase() {
 // ============================================================
 // ============================================================
 
+// Muat semua data user dari Supabase (dipanggil saat refresh/init jika sudah login)
+async function loadAllUserData() {
+    // Tampilkan overlay loading, sembunyikan konten agar tidak ada kedip
+    const loadingOverlay = document.getElementById('app-data-loading');
+    if (loadingOverlay) loadingOverlay.style.display = 'flex';
+
+    try {
+        // Muat semua data sekaligus (paralel) agar lebih cepat
+        const [
+            _transaksi, _aset, _tugas, _todo, _catatan,
+            _jadwal, _rutin, _rutinStatus
+        ] = await Promise.all([
+            dbLoad('transaksi', []),
+            dbLoad('myBudgetly_assets', []),
+            dbLoad('myBudgetly_tugas', []),
+            dbLoad('myBudgetly_todo', []),
+            dbLoad('myBudgetly_catatan', []),
+            dbLoad('myBudgetly_jadwal', []),
+            dbLoad('myBudgetly_rutin', []),
+            dbLoad('myBudgetly_rutin_status', {})
+        ]);
+
+        transaksi         = _transaksi;
+        dataAset          = _aset;
+        dataTugas         = _tugas;
+        dataTodo          = _todo;
+        dataCatatanRuang  = _catatan;
+        dataJadwal        = _jadwal;
+        dataRutin         = _rutin;
+        _rutinStatusCache = _rutinStatus;
+        _rutinStatusLoaded = true;
+    } catch (e) {
+        console.warn('[loadAllUserData] gagal memuat data:', e);
+    } finally {
+        updateAuthUI();
+        updateUI();
+
+        // Render semua halaman yang sudah dimuat datanya
+        if (typeof renderHalamanPorto === 'function')   renderHalamanPorto();
+        if (typeof renderJadwal === 'function')          renderJadwal();
+        if (typeof renderRutinKalender === 'function')   renderRutinKalender();
+        if (typeof renderTugasList === 'function')       renderTugasList();
+        if (typeof renderRuangKalender === 'function')   renderRuangKalender();
+        if (typeof renderTodo === 'function')            renderTodo();
+        if (typeof renderCatatanRuang === 'function')    renderCatatanRuang();
+
+        // Restore halaman yang terakhir dibuka (setelah data siap)
+        const savedPage = localStorage.getItem('activePageId');
+        const validPages = ['home', 'portofolio', 'ruang', 'forum', 'saya'];
+        if (savedPage && savedPage !== 'home' && validPages.includes(savedPage)) {
+            const navBtn = document.querySelector(`.nav-item[onclick*="'${savedPage}'"]`);
+            switchTab(savedPage, navBtn || null);
+        }
+
+        if (window.lucide) lucide.createIcons();
+
+        // Sembunyikan overlay loading dengan fade out
+        if (loadingOverlay) {
+            loadingOverlay.style.opacity = '0';
+            setTimeout(() => { loadingOverlay.style.display = 'none'; }, 300);
+        }
+    }
+}
+
 let realtimeChannel = null;
 let realtimeAdminSettingChannel = null;
 
@@ -470,20 +534,24 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('close-login-modal-btn').addEventListener('click', closeLoginModal);
   if (localStorage.getItem('isLoggedIn') === 'true') {
       startRealtimeSessionListener();
+      // Muat data dari Supabase langsung saat refresh/buka ulang app
+      // Page restore ditangani di dalam loadAllUserData setelah data siap
+      loadAllUserData();
+  } else {
+      updateAuthUI();
+      updateUI();
+
+      // Restore halaman terakhir untuk guest (tidak ada data yang perlu ditunggu)
+      const savedPage = localStorage.getItem('activePageId');
+      const validPages = ['home', 'portofolio', 'ruang', 'forum', 'saya'];
+      if (savedPage && savedPage !== 'home' && validPages.includes(savedPage)) {
+          const navBtn = document.querySelector(`.nav-item[onclick*="'${savedPage}'"]`);
+          switchTab(savedPage, navBtn || null);
+      }
   }
-  updateAuthUI();
-  updateUI();
   stmInitListeners();
   hbInitVisibilityListener();
   stmApplyLoginState();
-
-  // Restore halaman terakhir yang dibuka
-  const savedPage = localStorage.getItem('activePageId');
-  const validPages = ['home', 'portofolio', 'ruang', 'forum', 'saya'];
-  if (savedPage && savedPage !== 'home' && validPages.includes(savedPage)) {
-    const navBtn = document.querySelector(`.nav-item[onclick*="'${savedPage}'"]`);
-    switchTab(savedPage, navBtn || null);
-  }
 
   // Auto-refresh countdown tugas setiap 60 detik
   setInterval(() => {
@@ -1087,7 +1155,7 @@ function handleFormSubmit(e) {
         jenis
       };
       showNotification('Transaksi berhasil diupdate', 'success');
-      cancelEdit();
+      resetEditState();
     } else {
       transaksi.push({
         deskripsi,
@@ -1112,15 +1180,24 @@ function handleFormSubmit(e) {
   }, 500);
 }
 
-function cancelEdit() {
+const FORM_TITLE_DEFAULT = `
+  <i data-lucide="notebook-pen" style="width: 24px; height: 24px; color: var(--primary-accent-color);"></i>
+  Tambah Transaksi Baru
+`;
+
+function resetEditState() {
   editIndex = null;
   form.reset();
   setTodayDate();
 
-  formTitle.textContent = '📝 Tambah Transaksi Baru';
+  formTitle.innerHTML = FORM_TITLE_DEFAULT;
   submitText.textContent = 'Simpan Transaksi';
   cancelEditBtn.style.display = 'none';
+  if (window.lucide) lucide.createIcons();
+}
 
+function cancelEdit() {
+  resetEditState();
   document.getElementById('deskripsi').focus();
   showNotification('Edit dibatalkan', 'info');
 }
@@ -1436,17 +1513,16 @@ function editTransaksi(index) {
   document.getElementById('deskripsi').value = t.deskripsi;
   document.getElementById('jumlah').value = formatRibuan(t.jumlah);
   document.getElementById('tanggal').value = t.tanggal;
-  document.getElementById('jenis').value = t.jenis;
 
-  const selectedDisplay = document.querySelector('#custom-jenis .select-selected');
-  if (t.jenis === 'pemasukan') {
-    selectedDisplay.innerHTML = '💰 Pemasukan';
-  } else {
-    selectedDisplay.innerHTML = '💸 Pengeluaran';
-  }
+  // Gunakan selectTransactionType agar tab aktif ter-update dengan benar
+  selectTransactionType(t.jenis);
 
   editIndex = index;
-  formTitle.textContent = '✏️ Edit Transaksi';
+  formTitle.innerHTML = `
+    <i data-lucide="notebook-pen" style="width: 24px; height: 24px; color: var(--primary-accent-color);"></i>
+    Edit Transaksi
+  `;
+  if (window.lucide) lucide.createIcons();
   submitText.textContent = 'Update Transaksi';
   cancelEditBtn.style.display = 'inline-flex';
 
@@ -1467,7 +1543,7 @@ function hapusTransaksi(index) {
     dbSave('transaksi', transaksi);
 
     if (editIndex === index) {
-      cancelEdit();
+      resetEditState();
     }
 
     updateUI();
@@ -1636,9 +1712,10 @@ function confirmBulkDelete() {
       form.reset();
       setTodayDate();
 
-      formTitle.textContent = '📝 Tambah Transaksi Baru';
+      formTitle.innerHTML = FORM_TITLE_DEFAULT;
       submitText.textContent = 'Simpan Transaksi';
       cancelEditBtn.style.display = 'none';
+      if (window.lucide) lucide.createIcons();
 
       updateUI();
       showNotification(`${toDelete.length} transaksi berhasil dihapus!`, 'success');
@@ -1866,35 +1943,23 @@ function showNotification(message, type = 'success', duration = 3000) {
   const container = document.getElementById('notification-container');
   const id = ++notificationId;
 
-  let icon;
-  switch (type) {
-    case 'success': icon = '✓'; break;
-    case 'error': icon = '✕'; break;
-    case 'info': icon = 'i'; break;
-    case 'warning': icon = '!'; break;
-    default: icon = '•';
-  }
-
   const notification = document.createElement('div');
   notification.className = `notification ${type}`;
   notification.id = `notification-${id}`;
 
   notification.innerHTML = `
-        <div class="notification-icon">${icon}</div>
-        <div class="notification-message">${message}</div>
-        <button class="notification-close" onclick="closeNotification(${id})">&times;</button>
-      `;
+    <span class="notification-message">${message}</span>
+    <button class="notification-close" onclick="closeNotification(${id})">✕</button>
+  `;
 
   container.appendChild(notification);
 
-  setTimeout(() => {
-    notification.classList.add('show');
-  }, 50);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => notification.classList.add('show'));
+  });
 
   if (duration !== null) {
-    setTimeout(() => {
-      closeNotification(id);
-    }, duration);
+    setTimeout(() => closeNotification(id), duration);
   }
 
   return id;
@@ -5595,7 +5660,9 @@ async function backupSemuaData() {
 
     // Ambil data utama dari Supabase
     for (const key of BACKUP_DATA_KEYS) {
-        const val = await dbLoad(key, []);
+        // myBudgetly_rutin_status berupa object {id_tanggal: 'selesai'}, bukan array
+        const defaultValue = key === 'myBudgetly_rutin_status' ? {} : [];
+        const val = await dbLoad(key, defaultValue);
         backup[key] = JSON.stringify(val);
     }
     // Ambil preferensi dari localStorage
@@ -5641,7 +5708,9 @@ function restoreSemuaData(event) {
                     // Restore data utama ke Supabase
                     for (const key of BACKUP_DATA_KEYS) {
                         if (data[key] !== undefined) {
-                            const val = typeof data[key] === 'string' ? JSON.parse(data[key]) : data[key];
+                            let val = typeof data[key] === 'string' ? JSON.parse(data[key]) : data[key];
+                            // Pastikan rutin_status selalu berupa object
+                            if (key === 'myBudgetly_rutin_status' && Array.isArray(val)) val = {};
                             await dbSave(key, val);
                         }
                     }
